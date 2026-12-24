@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SahnePro Repertuar</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161a22;
+      --border: #2a3140;
+      --text: #ffffff;
+      --muted: #9aa4b2;
+      --chord: #ff4d4d;
+      --accent: #3b82f6;
+      --edit: #f59e0b;
+      --file: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #fatalBanner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: #7f1d1d;
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid #ef4444;
+    }
+    aside {
+      width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .search-row { display: flex; gap: 6px; align-items: center; }
+    #searchInput { flex: 1; min-width: 0; }
+    #googleSearchBtn {
+      background: #1f2937;
+      border-color: #374151;
+      color: #93c5fd;
+      white-space: nowrap;
+      padding: 7px 10px;
+    }
+    #googleSearchBtn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #categoryBar { display: flex; flex-wrap: wrap; gap: 6px; }
+    #categoryBar button {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: #0f1115;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    #categoryBar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, input, textarea, select {
+      background: #0f1115;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    #addFileBtn { background: var(--file); border-color: var(--file); color: #0f1115; font-weight: 800; }
+    #editBtn { background: var(--edit); border-color: var(--edit); color: #0f1115; font-weight: 800; padding: 7px 12px; font-size: 13px; }
+    #editBtn:hover { background: #fbbf24; border-color: #fbbf24; }
+    #songList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .song-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .song-item:hover { background: #1e2430; }
+    .song-item.active { background: #1f2a44; border-color: var(--accent); }
+    .song-cat { font-size: 11px; color: var(--muted); }
+    main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    header {
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #weatherWidget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f1115;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    #wxTemp { color: var(--chord); font-weight: 700; }
+    #wxRefreshBtn {
+      padding: 4px 9px;
+      font-size: 12px;
+      background: #1f2937;
+      border-color: #374151;
+      color: #e5e7eb;
+      white-space: nowrap;
+    }
+    #wxRefreshBtn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #transposeBar {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 8px 16px;
+      background: #12151c;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    #transposeBar button { padding: 4px 8px; font-size: 12px; min-width: 34px; }
+    #transposeBar button.active { background: var(--chord); border-color: var(--chord); color: #fff; }
+    #viewer {
+      flex: 1;
+      overflow: auto;
+      padding: 20px 24px;
+      margin: 0;
+      font-family: "Consolas", "Courier New", monospace;
+      white-space: pre;
+      tab-size: 8;
+      -moz-tab-size: 8;
+      font-variant-ligatures: none;
+      font-kerning: none;
+      letter-spacing: 0;
+      line-height: 1.45;
+      font-size: 24px;
+      text-transform: none;
+      color: #ffffff;
+    }
+    .chord-line { color: var(--chord); font-weight: 700; }
+    #editor { display: none; flex: 1; flex-direction: column; padding: 16px; gap: 10px; background: var(--bg); }
+    #editor textarea {
+      flex: 1;
+      font-family: "Consolas", "Courier New", monospace;
+      white-space: pre;
+      tab-size: 8;
+      -moz-tab-size: 8;
+      font-variant-ligatures: none;
+      font-kerning: none;
+      letter-spacing: 0;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+  <script>
+    (function () {
+      function showErr(msg) {
+        var el = document.getElementById("fatalBanner");
+        if (el) {
+          el.style.display = "block";
+          el.textContent = "Hata yakalandı (uygulama kilitlenmedi): " + msg;
+        }
+      }
+      window.addEventListener("error", function (e) { showErr(e.message || "Script hatası"); });
+      window.addEventListener("unhandledrejection", function (e) { showErr(String(e.reason || "Promise hatası")); });
+    })();
+  </script>
+</head>
+<body>
+  <div id="fatalBanner"></div>
+  <aside>
+    <div class="brand">
+      <span>SahnePro</span>
+      <span id="songCount" style="font-size:12px;color:#9aa4b2;">0 şarkı</span>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" type="text" placeholder="Şarkı ara..." />
+      <button type="button" id="googleSearchBtn" title="Google'da şarkı sözü ve akor ara">Google Ara</button>
+    </div>
+    <div id="categoryBar"></div>
+    <div class="btn-row">
+      <button type="button" class="primary" id="newBtn">+ Yeni</button>
+      <button type="button" id="editBtn">Düzenle</button>
+      <button type="button" id="addFileBtn">Dosya Ekle</button>
+      <button type="button" id="exportBtn">Dışa Aktar</button>
+      <button type="button" id="importBtn">İçe Aktar</button>
+      <button type="button" id="clearBtn">Temizle</button>
+      <input type="file" id="pcFileInput" accept=".txt,.json,.html,.htm" multiple style="display:none;" />
+      <input type="file" id="importFile" accept=".json" style="display:none;" />
+    </div>
+    <div id="songList"></div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <div id="activeTitle" style="font-size:22px;font-weight:800;">Şarkı Seçin</div>
+        <div id="activeMeta" style="font-size:12px;color:#9aa4b2;"></div>
+      </div>
+      <div id="weatherWidget">
+        <span id="wxClock" style="font-weight:700;">--:--</span>
+        <span style="opacity:.4;">|</span>
+        <span id="wxIcon">⛅</span>
+        <span id="wxTemp">--°C</span>
+        <span id="wxDesc" style="opacity:.85;">Yükleniyor...</span>
+        <select id="wxCity">
+          <option value="41.2867,36.33" selected>Samsun</option>
+          <option value="39.9334,32.8597">Ankara</option>
+          <option value="41.0082,28.9784">İstanbul</option>
+          <option value="38.4237,27.1428">İzmir</option>
+        </select>
+        <button type="button" id="wxRefreshBtn" title="Hava durumunu şimdi güncelle">Hava Durumu</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="fontMinus">A-</button>
+        <button type="button" id="fontPlus">A+</button>
+        <button type="button" id="deleteBtn">Sil</button>
+      </div>
+    </header>
+
+    <div id="transposeBar"></div>
+    <pre id="viewer"></pre>
+
+    <div id="editor">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="editTitle" type="text" placeholder="Şarkı adı" style="flex:2;" />
+        <select id="editCategory" style="flex:1;min-width:180px;"></select>
+      </div>
+      <textarea id="editBody" placeholder="Sözleri buraya yapıştır..."></textarea>
+      <div class="btn-row">
+        <button type="button" class="primary" id="saveEditBtn">Kaydet</button>
+        <button type="button" id="cancelEditBtn">İptal</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "sahnepro_songs_v1";
+      const BACKUP_KEY = "sahnepro_songs_backup_v1";
+      const WINDOW_BACKUP_KEY = "__SAHNEPRO_SONGS_BACKUP__";
+      const ALL_CAT = "TÜMÜ";
+      const BASE_CATEGORIES = ["TSM", "THM", "ARABESK", "FANTEZİ", "ÖZGÜN", "POP", "OYUN HAVALARI"];
+      const KEYS_17 = ["C","C#","Db","D","D#","Eb","E","F","F#","Gb","G","G#","Ab","A","A#","Bb","B"];
+      const NOTE_INDEX = { C:0,"C#":1,Db:1,D:2,"D#":3,Eb:3,E:4,F:5,"F#":6,Gb:6,G:7,"G#":8,Ab:8,A:9,"A#":10,Bb:10,B:11 };
+      const SHARP_NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+      function safeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+      function safeSet(key, val) { try { localStorage.setItem(key, val); return true; } catch { return false; } }
+      function safeRemove(key) { try { localStorage.removeItem(key); } catch {} }
+
+      function normalizeCategory(cat) {
+        const cleaned = String(cat || BASE_CATEGORIES[0]).trim().replace(/\s+/g, " ").toLocaleUpperCase("tr-TR");
+        if (cleaned === ALL_CAT) return ALL_CAT;
+        if (cleaned === "FANTAZİ" || cleaned === "FANTEZI") return "FANTEZİ";
+        if (cleaned.includes("OYUN") && cleaned.includes("HAVA")) return "OYUN HAVALARI";
+        return cleaned;
+      }
+
+      function extractSongsFromParsed(parsed) {
+        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed?.songs)) return parsed.songs;
+        if (parsed?.localStorage && typeof parsed.localStorage === "object") {
+          for (const k of [STORAGE_KEY, BACKUP_KEY]) {
+            if (parsed.localStorage[k]) {
+              try {
+                const sub = JSON.parse(parsed.localStorage[k]);
+                if (Array.isArray(sub)) return sub;
+                if (Array.isArray(sub?.songs)) return sub.songs;
+              } catch {}
+            }
+          }
+        }
+        return [];
+      }
+
+      function parseSongsRaw(raw) {
+        if (!raw) return [];
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const arr = extractSongsFromParsed(parsed);
+        return arr.map((s, i) => ({
+          id: String(s?.id || `song-${i + 1}-${Math.random().toString(36).slice(2, 5)}`),
+          title: String(s?.title || `ŞARKI ${i + 1}`).toLocaleUpperCase("tr-TR"),
+          category: normalizeCategory(s?.category),
+          key: String(s?.key || "Am"),
+          fontSize: Number(s?.fontSize) || 24,
+          body: String(s?.body || "")
+        }));
+      }
+
+      function loadSongs() {
+        for (const k of [STORAGE_KEY, BACKUP_KEY]) {
+          try {
+            const list = parseSongsRaw(safeGet(k));
+            if (list.length > 0) return list;
+          } catch {}
+        }
+        try {
+          if (window.name && window.name.startsWith(WINDOW_BACKUP_KEY)) {
+            const list = parseSongsRaw(window.name.slice(WINDOW_BACKUP_KEY.length));
+            if (list.length > 0) return list;
+          }
+        } catch {}
+        return [];
+      }
+
+      let songs = loadSongs();
+      let activeCategory = ALL_CAT;
+      let selectedId = songs[0]?.id || null;
+      let transposeSteps = 0;
+      let isCreatingNewSong = false;
+
+      function saveSongs() {
+        songs = songs.map((s) => ({ ...s, category: normalizeCategory(s.category) }));
+        const payload = JSON.stringify(songs);
+        const ok = safeSet(STORAGE_KEY, payload);
+        if (songs.length > 0) {
+          safeSet(BACKUP_KEY, payload);
+          try { window.name = WINDOW_BACKUP_KEY + payload; } catch {}
+        }
+        return ok;
+      }
+
+      function getAllCategories() {
+        const fromSongs = songs.map((s) => normalizeCategory(s.category)).filter((c) => c && c !== ALL_CAT);
+        return Array.from(new Set([...BASE_CATEGORIES, ...fromSongs]));
+      }
+
+      function mergeSongs(incomingList, defaultCat) {
+        let added = 0, updated = 0;
+        incomingList.forEach((s, idx) => {
+          const title = String(s?.title || `ŞARKI ${idx + 1}`).trim().toLocaleUpperCase("tr-TR");
+          const category = normalizeCategory(s?.category || defaultCat);
+          const body = String(s?.body || "");
+          const key = String(s?.key || "Am");
+          const fontSize = Number(s?.fontSize) || 24;
+          const existing = s?.id
+            ? songs.find((item) => item.id === String(s.id))
+            : songs.find((item) => item.title === title && normalizeCategory(item.category) === category);
+
+          if (existing) {
+            if (body.trim()) existing.body = body;
+            existing.key = key;
+            existing.fontSize = fontSize;
+            existing.category = category;
+            selectedId = existing.id;
+            updated++;
+          } else {
+            const id = `song-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
+            songs.push({ id, title, category, key, fontSize, body });
+            selectedId = id;
+            added++;
+          }
+        });
+        return { added, updated };
+      }
+
+      function syncEditorCategories(selectedCat) {
+        const sel = document.getElementById("editCategory");
+        if (!sel) return;
+        const cats = getAllCategories();
+        sel.innerHTML = "";
+        cats.forEach((cat) => {
+          const opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          sel.appendChild(opt);
+        });
+        sel.value = selectedCat && cats.includes(selectedCat) ? selectedCat : cats[0];
+      }
+
+      function renderCategoryBar() {
+        const bar = document.getElementById("categoryBar");
+        if (!bar) return;
+        bar.innerHTML = "";
+        [ALL_CAT, ...getAllCategories()].forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = cat;
+          if (activeCategory === cat) btn.classList.add("active");
+          btn.onclick = () => {
+            activeCategory = cat;
+            const catSongs = cat === ALL_CAT ? songs : songs.filter((s) => normalizeCategory(s.category) === cat);
+            if (!catSongs.some((s) => s.id === selectedId)) selectedId = catSongs[0]?.id || null;
+            transposeSteps = 0;
+            isCreatingNewSong = false;
+            document.getElementById("editor").style.display = "none";
+            document.getElementById("viewer").style.display = "block";
+            renderList(); renderActiveSong(); renderTransposeBar();
+          };
+          bar.appendChild(btn);
+        });
+        syncEditorCategories(activeCategory === ALL_CAT ? BASE_CATEGORIES[0] : activeCategory);
+      }
+
+      const CHORD_TOKEN_RE = /^[A-G](#|b)?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G](#|b)?)?$/;
+      function isChordLine(line) {
+        const t = line.trim();
+        if (!t) return false;
+        const tokens = t.split(/\s+/);
+        const hits = tokens.filter((tok) => CHORD_TOKEN_RE.test(tok)).length;
+        return hits > 0 && hits / tokens.length >= 0.6;
+      }
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+      function transposeChordLine(line, steps) {
+        if (!steps) return line;
+        return line.replace(/(^|\s)([A-G](#|b)?)(?=(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G](#|b)?)?(\s|$))/g, (_, prefix, root) => {
+          const idx = NOTE_INDEX[root];
+          return idx === undefined ? prefix + root : prefix + SHARP_NOTES[(idx + steps + 120) % 12];
+        });
+      }
+      function formatSongBodyHtml(body, steps) {
+        return String(body || "").replace(/\r\n/g, "\n").split("\n").map((line) => {
+          const rawLine = line.replace(/\s+$/, "");
+          return isChordLine(rawLine)
+            ? `<span class="chord-line">${escapeHtml(transposeChordLine(rawLine, steps))}</span>`
+            : escapeHtml(rawLine);
+        }).join("\n");
+      }
+
+      function renderTransposeBar() {
+        const bar = document.getElementById("transposeBar");
+        if (!bar) return;
+        bar.innerHTML = "";
+        const song = songs.find((s) => s.id === selectedId);
+        const baseRoot = (song?.key || "Am").match(/^[A-G](#|b)?/)?.[0] || "A";
+        const baseIdx = NOTE_INDEX[baseRoot] ?? 9;
+        KEYS_17.forEach((k) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = k;
+          const diff = ((NOTE_INDEX[k] ?? 0) - baseIdx + 12) % 12;
+          if (diff === ((transposeSteps % 12) + 12) % 12) btn.classList.add("active");
+          btn.onclick = () => { transposeSteps = diff; renderActiveSong(); renderTransposeBar(); };
+          bar.appendChild(btn);
+        });
+      }
+
+      function renderList() {
+        renderCategoryBar();
+        const list = document.getElementById("songList");
+        const q = (document.getElementById("searchInput")?.value || "").trim().toLocaleUpperCase("tr-TR");
+        const filtered = songs.filter((s) => {
+          const catOk = activeCategory === ALL_CAT || normalizeCategory(s.category) === activeCategory;
+          const qOk = !q || s.title.toLocaleUpperCase("tr-TR").includes(q);
+          return catOk && qOk;
+        });
+        document.getElementById("songCount").textContent = `${filtered.length} / ${songs.length} şarkı`;
+        list.innerHTML = "";
+        filtered.forEach((s) => {
+          const div = document.createElement("div");
+          div.className = "song-item" + (s.id === selectedId ? " active" : "");
+          div.innerHTML = `<span>${escapeHtml(s.title)}</span><span class="song-cat">${escapeHtml(normalizeCategory(s.category))}</span>`;
+          div.onclick = () => {
+            selectedId = s.id;
+            transposeSteps = 0;
+            isCreatingNewSong = false;
+            document.getElementById("editor").style.display = "none";
+            document.getElementById("viewer").style.display = "block";
+            renderList(); renderActiveSong(); renderTransposeBar();
+          };
+          list.appendChild(div);
+        });
+      }
+
+      function renderActiveSong() {
+        const song = songs.find((s) => s.id === selectedId);
+        const viewer = document.getElementById("viewer");
+        if (!song) {
+          document.getElementById("activeTitle").textContent = activeCategory;
+          document.getElementById("activeMeta").textContent = "Kayıt bulunamadı. İçe Aktar veya + Yeni kullan.";
+          viewer.textContent = "";
+          return;
+        }
+        document.getElementById("activeTitle").textContent = song.title;
+        document.getElementById("activeMeta").textContent = `${normalizeCategory(song.category)} • Ton: ${song.key || "Am"}`;
+        viewer.style.fontSize = (song.fontSize || 24) + "px";
+        viewer.innerHTML = formatSongBodyHtml(song.body, transposeSteps);
+      }
+
+      const searchInput = document.getElementById("searchInput");
+      searchInput.oninput = renderList;
+      document.getElementById("googleSearchBtn").onclick = () => {
+        const q = searchInput.value.trim();
+        window.open(q ? `https://www.google.com/search?q=${encodeURIComponent(q + " şarkı sözleri akorları")}` : "https://www.google.com", "_blank", "noopener,noreferrer");
+      };
+
+      document.getElementById("fontPlus").onclick = () => {
+        const song = songs.find((s) => s.id === selectedId);
+        if (!song) return;
+        song.fontSize = Math.min(48, (song.fontSize || 24) + 2);
+        saveSongs(); renderActiveSong();
+      };
+      document.getElementById("fontMinus").onclick = () => {
+        const song = songs.find((s) => s.id === selectedId);
+        if (!song) return;
+        song.fontSize = Math.max(14, (song.fontSize || 24) - 2);
+        saveSongs(); renderActiveSong();
+      };
+
+      document.getElementById("newBtn").onclick = () => {
+        isCreatingNewSong = true;
+        const defaultCat = activeCategory === ALL_CAT ? BASE_CATEGORIES[0] : activeCategory;
+        syncEditorCategories(defaultCat);
+        document.getElementById("editTitle").value = "";
+        document.getElementById("editCategory").value = defaultCat;
+        document.getElementById("editBody").value = "";
+        document.getElementById("viewer").style.display = "none";
+        document.getElementById("editor").style.display = "flex";
+      };
+      document.getElementById("editBtn").onclick = () => {
+        const song = songs.find((s) => s.id === selectedId);
+        if (!song) { alert("Önce bir şarkı seç."); return; }
+        isCreatingNewSong = false;
+        const songCat = normalizeCategory(song.category);
+        syncEditorCategories(songCat);
+        document.getElementById("editTitle").value = song.title || "";
+        document.getElementById("editCategory").value = songCat;
+        document.getElementById("editBody").value = song.body || "";
+        document.getElementById("viewer").style.display = "none";
+        document.getElementById("editor").style.display = "flex";
+      };
+      document.getElementById("saveEditBtn").onclick = () => {
+        const chosenCat = normalizeCategory(document.getElementById("editCategory").value);
+        const title = (document.getElementById("editTitle").value.trim() || "İSİMSİZ").toLocaleUpperCase("tr-TR");
+        const body = document.getElementById("editBody").value;
+        if (isCreatingNewSong) {
+          const id = "song-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+          songs.push({ id, title, category: chosenCat, key: "Am", fontSize: 24, body });
+          selectedId = id;
+          isCreatingNewSong = false;
+        } else {
+          const song = songs.find((s) => s.id === selectedId);
+          if (!song) return;
+          song.title = title; song.category = chosenCat; song.body = body;
+        }
+        searchInput.value = "";
+        saveSongs();
+        document.getElementById("editor").style.display = "none";
+        document.getElementById("viewer").style.display = "block";
+        renderList(); renderActiveSong(); renderTransposeBar();
+      };
+      document.getElementById("cancelEditBtn").onclick = () => {
+        isCreatingNewSong = false;
+        document.getElementById("editor").style.display = "none";
+        document.getElementById("viewer").style.display = "block";
+      };
+
+      document.getElementById("addFileBtn").onclick = () => document.getElementById("pcFileInput").click();
+      document.getElementById("pcFileInput").onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const targetCat = activeCategory === ALL_CAT ? BASE_CATEGORIES[0] : activeCategory;
+        const batch = [];
+        try {
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const ext = file.name.split(".").pop().toLowerCase();
+            const raw = (await file.text()).replace(/^\uFEFF/, "");
+            if (ext === "json") {
+              const list = parseSongsRaw(raw.trim());
+              list.forEach((s) => batch.push({ ...s, category: normalizeCategory(s.category || targetCat) }));
+            } else {
+              const title = (file.name.replace(/\.[^/.]+$/, "").trim() || "YENİ ŞARKI").toLocaleUpperCase("tr-TR");
+              const body = ext === "html" || ext === "htm" ? raw.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").trim() : raw.replace(/\r\n/g, "\n").trim();
+              batch.push({ id: `file-${Date.now()}-${i}`, title, category: targetCat, key: "Am", fontSize: 24, body });
+            }
+          }
+          if (batch.length > 0) {
+            const res = mergeSongs(batch, targetCat);
+            searchInput.value = "";
+            saveSongs();
+            renderList(); renderActiveSong(); renderTransposeBar();
+            alert(`${res.added} yeni şarkı eklendi, ${res.updated} şarkı güncellendi.`);
+          }
+        } catch (err) {
+          alert("Dosya ekleme hatası: " + (err?.message || err));
+        } finally {
+          e.target.value = "";
+        }
+      };
+
+      document.getElementById("deleteBtn").onclick = () => {
+        if (!selectedId || !confirm("Bu şarkı silinsin mi?")) return;
+        songs = songs.filter((s) => s.id !== selectedId);
+        selectedId = songs[0]?.id || null;
+        saveSongs(); renderList(); renderActiveSong(); renderTransposeBar();
+      };
+      document.getElementById("clearBtn").onclick = () => {
+        if (!confirm("Tüm kayıtlar temizlensin mi?")) return;
+        safeRemove(STORAGE_KEY); safeRemove(BACKUP_KEY);
+        try { window.name = ""; } catch {}
+        songs = []; selectedId = null;
+        renderList(); renderActiveSong(); renderTransposeBar();
+      };
+      document.getElementById("exportBtn").onclick = () => {
+        if (!songs.length) { alert("Dışa aktarılacak şarkı yok."); return; }
+        const url = URL.createObjectURL(new Blob([JSON.stringify(songs, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url; a.download = "sahnepro-yedek.json"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+      document.getElementById("importFile").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const raw = (await file.text()).replace(/^\uFEFF/, "").trim();
+          const list = parseSongsRaw(raw);
+          if (!list.length) throw new Error("JSON içinde şarkı bulunamadı.");
+          const res = mergeSongs(list, BASE_CATEGORIES[0]);
+          searchInput.value = "";
+          saveSongs();
+          renderList(); renderActiveSong(); renderTransposeBar();
+          alert(`${res.added} yeni şarkı eklendi, ${res.updated} şarkı güncellendi.`);
+        } catch (err) {
+          alert("İçe aktarma hatası: " + (err?.message || err));
+        } finally {
+          e.target.value = "";
+        }
+      };
+
+      const WX_CODES = { 0:["☀️","Açık"],1:["🌤️","Az bulutlu"],2:["⛅","Parçalı bulutlu"],3:["☁️","Kapalı"],45:["🌫️","Sisli"],61:["🌧️","Hafif yağmur"],63:["🌧️","Yağmur"],95:["⛈️","Gökgürültülü"] };
+      function updateClock() {
+        const el = document.getElementById("wxClock");
+        if (el) el.textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      }
+      async function fetchWeather() {
+        const sel = document.getElementById("wxCity");
+        const btn = document.getElementById("wxRefreshBtn");
+        if (!sel) return;
+        const [lat, lon] = sel.value.split(",");
+        const key = "sahnepro_wx_" + sel.value;
+        if (btn) { btn.disabled = true; btn.textContent = "Yenileniyor..."; }
+        try {
+          const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`);
+          const d = await r.json();
+          const temp = Math.round(d.current.temperature_2m);
+          const [icon, desc] = WX_CODES[d.current.weather_code] || ["🌡️", "Değişken"];
+          safeSet(key, JSON.stringify({ temp, icon, desc }));
+          document.getElementById("wxIcon").textContent = icon;
+          document.getElementById("wxTemp").textContent = temp + "°C";
+          document.getElementById("wxDesc").textContent = desc;
+        } catch {
+          try {
+            const c = JSON.parse(safeGet(key) || "null");
+            if (c) {
+              document.getElementById("wxIcon").textContent = c.icon || "⛅";
+              document.getElementById("wxTemp").textContent = (c.temp ?? "--") + "°C";
+              document.getElementById("wxDesc").textContent = c.desc || "Önbellek";
+            }
+          } catch {}
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Hava Durumu"; }
+        }
+      }
+      document.getElementById("wxCity").onchange = fetchWeather;
+      document.getElementById("wxRefreshBtn").onclick = fetchWeather;
+      updateClock(); fetchWeather();
+      setInterval(updateClock, 15000); setInterval(fetchWeather, 900000);
+
+      renderList(); renderActiveSong(); renderTransposeBar();
+    })();
+  </script>
+</body>
+</html>
